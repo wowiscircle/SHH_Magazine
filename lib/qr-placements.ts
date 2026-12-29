@@ -9,6 +9,7 @@ export const FIXED_QR_PLACEMENTS = [
   "腎臟+泌尿科",
   "綜合檢查中心",
   "神經科",
+  "胸腔科",
 ] as const;
 
 export function isFixedQrPlacement(name: string) {

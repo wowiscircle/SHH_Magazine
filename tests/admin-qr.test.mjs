@@ -82,11 +82,9 @@ test("admin offers only the approved fixed placements and no placement manager",
     "1F大廳", "2F大電視牆", "1F關防", "B基地美食廣場", "空橋直式",
     "雙和故事館", "骨科", "腎臟+泌尿科", "綜合檢查中心",
   ];
-  const approved = [...originalPlacements, "神經科"];
-
-  for (const name of approved) {
-    assert.match(placements, new RegExp(name.replace("+", "\\+")));
-  }
+  const approved = [...originalPlacements, "神經科", "胸腔科"];
+  const names = Array.from(placements.matchAll(/^\s*"([^"]+)",/gm), match => match[1]);
+  assert.deepEqual(names, approved);
   for (const name of originalPlacements) {
     assert.match(migration, new RegExp(name.replace("+", "\\+")));
   }
@@ -98,6 +96,15 @@ test("admin offers only the approved fixed placements and no placement manager",
   assert.doesNotMatch(neurologyMigration, /delete\s+from|drop\s+(table|column)|truncate/i);
   assert.doesNotMatch(dashboard, /公播區域管理|新增公播區域|編輯區域/);
   assert.doesNotMatch(migration, /delete\s+from|drop\s+(table|column)|truncate/i);
+});
+
+test("the thoracic placement migration only enables 胸腔科 and is safe to rerun", async () => {
+  const sql = await source("supabase/migrations/20261229000000_add_thoracic_placement.sql");
+  assert.equal(sql.replace(/\s+/g, " ").trim(), [
+    "insert into public.placements (name, active)",
+    "values ('胸腔科', true)",
+    "on conflict (name) do update set active = true where not placements.active;",
+  ].join(" "));
 });
 
 test("QR routes can be deactivated without deleting tracking history", async () => {
